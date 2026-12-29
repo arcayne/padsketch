@@ -14,6 +14,8 @@ public:
     static constexpr float kTonePeak = 0.25f;  // about -12 dBFS
     static constexpr double kToneRampSeconds = 0.010;
 
+    static constexpr int kPadCount = 16;
+
     // Call before the first process(), and again whenever the audio format changes.
     // Never call it on the audio thread or while process() is running: it writes state that
     // process() uses, and later versions allocate here so that process() does not have to.

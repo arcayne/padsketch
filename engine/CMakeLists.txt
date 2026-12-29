@@ -12,6 +12,7 @@ option(PADSKETCH_ENGINE_BUILD_TESTS
 
 add_library(padsketch_engine STATIC
     src/engine.cpp
+    src/test_kit.cpp
 )
 add_library(padsketch::engine ALIAS padsketch_engine)
 
