@@ -77,3 +77,25 @@ The first four rows restate choices that contract S3 fixed. The others were made
 | 2026-12-29 | The host job in CI runs ctest with `--verbose`. | ctest hides the output of passing tests, and the log must show the largest difference and the report of the planted violation. |
 | 2026-12-29 | The host library has two headers beyond its three parts: `render.h` for the samples with their format, and `nonblocking.h` for the attribute macro. | All three parts share the first, and the planted violation shares the second. |
 | 2026-12-29 | The WAV writer rejects renders that are not 2 channels at 48000 Hz in whole frames. | The layout is fixed, so the writer cannot produce a file that the reader refuses. |
+
+## Choices made while implementing S4
+
+The first eight rows restate choices that contract S4 fixed. The others were made on the way.
+
+| Date | Choice | Reason |
+| --- | --- | --- |
+| 2026-12-29 | "Pads and voices" is split in two. S4 is the engine side, and S5 is the app side with the device test. | Each pull request stays small enough to read line by line. |
+| 2026-12-29 | The 16 pad sounds are a built-in test kit that `prepare()` computes at the sample rate of the stream. | It needs no file format, decoder, resampler or dependency. Real samples arrive with the sound packs. |
+| 2026-12-29 | Notes are one-shot: a pad event plays its sample to the end, and there is no note-off. | It is the simplest behaviour that a drum pad needs. |
+| 2026-12-29 | Events apply at the start of the next block. | Events at sample offsets inside a block arrive with the sequencer. |
+| 2026-12-29 | The event queue has one producer and one consumer. Only one thread at a time may call `triggerPad()`, and never while `prepare()` runs. | In the app both calls come from the main thread, so the queue needs no lock. |
+| 2026-12-29 | The engine sums in double and converts to float once per frame. | A compiler that fuses a multiply and an add then changes the result by one float step at most. |
+| 2026-12-29 | A full pool steals the voice whose note started first, with a fade of 2 ms. If every voice is already stealing, the new note is dropped and counted. | The fade avoids a click, and the work per event stays bounded. |
+| 2026-12-29 | The engine job in CI has a `tsan` entry with Clang 22 on `ubuntu-26.04`, and `libclang-rt-22-dev` from the Ubuntu archive. | The host job already uses this runner, compiler and package for `rtsan`. |
+| 2026-12-29 | `prepare()` empties the queue by popping, as the consumer. | The queue has no other member functions, and `process()` is not running then. |
+| 2026-12-29 | A counter goes up with a relaxed load and a relaxed store, not with `fetch_add`. | Each counter has one writer, so this is enough, and it is wait-free on every processor. |
+| 2026-12-29 | The start numbers of notes have 64 bits. | They never wrap around in practice, so finding the oldest note is a plain comparison. |
+| 2026-12-29 | The preset `tsan` adds `-O1` to the debug build and sets no run-time options. | The documentation of ThreadSanitizer advises `-O1` or higher. A program with a report fails by default, so the test fails too. |
+| 2026-12-29 | The two-thread tests are a program and a ctest test of their own, with a time limit of 120 seconds. | The output of ctest then names them, also in the CI log. A lost value would otherwise leave a thread waiting for ever. |
+| 2026-12-29 | The test programs of the engine link `Threads::Threads`, which comes with CMake. | It is the portable way to use `std::thread`, and it is not a new dependency. |
+| 2026-12-29 | `renderPadPattern()` returns the render together with the counters of the engine, and the host library passes the engine's headers on. | The host tests check the counters, and the engine is local to the function. |
