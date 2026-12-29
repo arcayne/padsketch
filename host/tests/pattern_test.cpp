@@ -64,7 +64,7 @@ TEST_CASE("the second switch-on falls inside a fade-out") {
 }
 
 TEST_CASE("a perturbed render does not match the golden file") {
-    const Render golden = padsketch::host::readWavFile(PADSKETCH_GOLDEN_FILE);
+    const Render golden = padsketch::host::readWavFile(PADSKETCH_TONE_GOLDEN_FILE);
     Render render = renderTonePattern();
     REQUIRE(padsketch::host::compare(render, golden, padsketch::host::kGoldenTolerance).matches);
     for (float& sample : render.samples) {
