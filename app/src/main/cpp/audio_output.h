@@ -62,7 +62,7 @@ public:
     void stop();
 
     // True when Oboe closed the current stream after an error, for example because the
-    // headphones were unplugged. Call stop() and start() to recover.
+    // headphones were unplugged. The next start() replaces it.
     [[nodiscard]] bool needsRestart() const;
 
     void setToneEnabled(bool enabled);

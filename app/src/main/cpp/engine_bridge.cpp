@@ -40,12 +40,6 @@ Java_com_example_padsketch_EngineBridge_setToneEnabled(JNIEnv* /* env */, jobjec
     audioOutput().setToneEnabled(enabled != JNI_FALSE);
 }
 
-extern "C" JNIEXPORT jboolean JNICALL
-Java_com_example_padsketch_EngineBridge_audioNeedsRestart(JNIEnv* /* env */,
-                                                          jobject /* bridge */) {
-    return audioOutput().needsRestart() ? JNI_TRUE : JNI_FALSE;
-}
-
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_example_padsketch_EngineBridge_streamInfo(JNIEnv* env, jobject /* bridge */) {
     // describe() returns plain ASCII, so it is valid modified UTF-8.

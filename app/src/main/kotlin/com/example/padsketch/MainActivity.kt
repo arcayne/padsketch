@@ -39,10 +39,9 @@ class MainActivity : ComponentActivity() {
 
     private val poll = object : Runnable {
         override fun run() {
-            if (EngineBridge.audioNeedsRestart()) {
-                EngineBridge.stopAudio()
-                EngineBridge.startAudio()
-            }
+            // Does nothing while audio runs. Otherwise it reopens the stream after an error, or
+            // tries again after a failed start.
+            EngineBridge.startAudio()
             streamInfo = EngineBridge.streamInfo()
             handler.postDelayed(this, POLL_INTERVAL_MS)
         }

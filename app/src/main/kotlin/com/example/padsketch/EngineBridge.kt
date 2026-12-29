@@ -13,16 +13,16 @@ object EngineBridge {
 
     external fun engineVersion(): String
 
-    /** Opens and starts the output stream. Returns true if audio is running afterwards. */
+    /**
+     * Makes sure that audio is running, and returns true if it is. Does nothing while a healthy
+     * stream is open, and replaces a stream that an error closed.
+     */
     external fun startAudio(): Boolean
 
     /** Stops and closes the output stream, if there is one. */
     external fun stopAudio()
 
     external fun setToneEnabled(enabled: Boolean)
-
-    /** True when an error closed the stream. Call [stopAudio] and [startAudio] to recover. */
-    external fun audioNeedsRestart(): Boolean
 
     /** The state and properties of the stream, with one "key: value" per line. */
     external fun streamInfo(): String
