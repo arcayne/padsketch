@@ -17,13 +17,15 @@ public:
     // Call before the first process(), and again whenever the audio format changes.
     // Never call it on the audio thread or while process() is running: it writes state that
     // process() uses, and later versions allocate here so that process() does not have to.
-    // sampleRate must be positive. Resets the tone's phase and gain to zero, but keeps the
-    // enabled flag, so an enabled tone fades in again.
+    // Resets the tone's phase and gain to zero, but keeps the enabled flag, so an enabled tone
+    // fades in again. If sampleRate is not a positive, finite number, the engine is left
+    // unprepared, even if an earlier prepare() was valid.
     void prepare(double sampleRate, int maxFrames);
 
     // Real-time safe: does not allocate, lock or throw.
     // Fills interleavedStereoOut with 2 * frames samples: the test tone while it is enabled,
-    // otherwise silence. Before the first prepare() it always writes silence.
+    // otherwise silence. While the engine is unprepared, which it is until a valid prepare(),
+    // it always writes silence.
     // frames must not exceed the maxFrames given to prepare(). If frames is zero or
     // negative, nothing is written and the pointer may be null.
     //
@@ -52,7 +54,7 @@ private:
     double sampleRate_ = 0.0;
     int maxFrames_ = 0;
     double phaseIncrement_ = 0.0;  // cycles per frame
-    int rampFrames_ = 0;           // zero until prepare()
+    int rampFrames_ = 0;           // zero while unprepared
     double rampStep_ = 0.0;        // gain per step
 
     // Reset by prepare(), then owned by process().

@@ -19,11 +19,15 @@ const char* version() noexcept {
 void Engine::prepare(double sampleRate, int maxFrames) {
     sampleRate_ = sampleRate;
     maxFrames_ = maxFrames;
+    phase_ = 0.0;
+    gainSteps_ = 0;
+    if (!std::isfinite(sampleRate) || sampleRate <= 0.0) {
+        rampFrames_ = 0;  // Unprepared: process() writes silence.
+        return;
+    }
     phaseIncrement_ = kToneFrequencyHz / sampleRate;
     rampFrames_ = std::max(1, static_cast<int>(std::lround(kToneRampSeconds * sampleRate)));
     rampStep_ = 1.0 / rampFrames_;
-    phase_ = 0.0;
-    gainSteps_ = 0;
 }
 
 void Engine::process(float* interleavedStereoOut, int frames) noexcept {
@@ -31,7 +35,7 @@ void Engine::process(float* interleavedStereoOut, int frames) noexcept {
         return;
     }
     const std::size_t sampleCount = static_cast<std::size_t>(frames) * kChannels;
-    if (rampFrames_ == 0) {  // prepare() has not run yet.
+    if (rampFrames_ == 0) {  // Unprepared.
         std::fill_n(interleavedStereoOut, sampleCount, 0.0f);
         return;
     }

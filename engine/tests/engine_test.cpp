@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <numbers>
 #include <string_view>
 #include <utility>
@@ -277,6 +278,36 @@ TEST_CASE("process before prepare writes silence even with the tone enabled") {
     std::vector<float> buffer(static_cast<std::size_t>(kMaxFrames) * 2, kSentinel);
     engine.process(buffer.data(), kMaxFrames);
     CHECK(allEqual(buffer.cbegin(), buffer.cend(), 0.0f));
+}
+
+TEST_CASE("prepare with an invalid sample rate silences the engine until a valid one") {
+    constexpr double kInfinity = std::numeric_limits<double>::infinity();
+    constexpr double kNan = std::numeric_limits<double>::quiet_NaN();
+    for (const double invalidRate : {0.0, -48000.0, kNan, kInfinity, -kInfinity}) {
+        CAPTURE(invalidRate);
+        padsketch::Engine engine;
+        engine.setToneEnabled(true);
+        std::vector<float> beforeValid(static_cast<std::size_t>(kMaxFrames) * 2, kSentinel);
+        engine.prepare(invalidRate, kMaxFrames);
+        engine.process(beforeValid.data(), kMaxFrames);
+        CHECK(allEqual(beforeValid.cbegin(), beforeValid.cend(), 0.0f));
+
+        engine.prepare(48000.0, kMaxFrames);
+        std::vector<float> firstStart;
+        render(engine, firstStart, 5000);
+        CHECK_FALSE(allEqual(firstStart.cbegin(), firstStart.cend(), 0.0f));
+
+        engine.prepare(invalidRate, kMaxFrames);
+        CHECK(engine.toneEnabled());
+        std::vector<float> afterValid(static_cast<std::size_t>(kMaxFrames) * 2, kSentinel);
+        engine.process(afterValid.data(), kMaxFrames);
+        CHECK(allEqual(afterValid.cbegin(), afterValid.cend(), 0.0f));
+
+        engine.prepare(48000.0, kMaxFrames);
+        std::vector<float> secondStart;
+        render(engine, secondStart, 5000);
+        CHECK(secondStart == firstStart);
+    }
 }
 
 TEST_CASE("the tone writes only the requested frames") {
