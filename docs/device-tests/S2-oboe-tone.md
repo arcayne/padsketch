@@ -38,7 +38,10 @@ Use one row per run. "Output route" is speaker, wired headphones, USB or Bluetoo
 
 | Phone model | Android version | Output route | Audio API | Sample rate | Frames per burst | Sharing mode | MMAP | xruns at start | xruns at end | Glitches heard |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | | | | |
+| OnePlus 10 Pro (NE2213) | 16 | Speaker | AAudio | 48000 | 192 | Shared | no | 0 | 0 | None |
+
+Run of 2026-12-29 on the OnePlus 10 Pro: a debug build of commit a2a7213, built locally.
+`restarts` was 0 at the end. The stream asked for exclusive sharing and was granted shared.
 
 The test passes if no glitch was heard. If the xrun count went up without an audible glitch, it
 still passes, but note it.
