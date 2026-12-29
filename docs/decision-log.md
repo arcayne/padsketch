@@ -75,3 +75,5 @@ The first four rows restate choices that contract S3 fixed. The others were made
 | 2026-12-29 | The planted violation is built in every preset, but its test is registered only in `rtsan`. | Every compiler then checks the code, although only RealtimeSanitizer can report it. |
 | 2026-12-29 | A CMake script runs the planted violation. It asks for a failing exit code and for the text `RealtimeSanitizer: unsafe-library-call`. | The test properties of ctest cannot require both. The longer text rules out a failure of the sanitizer itself. |
 | 2026-12-29 | The host job in CI runs ctest with `--verbose`. | ctest hides the output of passing tests, and the log must show the largest difference and the report of the planted violation. |
+| 2026-12-29 | The host library has two headers beyond its three parts: `render.h` for the samples with their format, and `nonblocking.h` for the attribute macro. | All three parts share the first, and the planted violation shares the second. |
+| 2026-12-29 | The WAV writer rejects renders that are not 2 channels at 48000 Hz in whole frames. | The layout is fixed, so the writer cannot produce a file that the reader refuses. |
