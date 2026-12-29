@@ -99,6 +99,8 @@ jobs:
             "ndk;30.0.16248370" \
             "platforms;android-37.2" \
             "cmake;3.31.5"
+      - name: Run the unit tests
+        run: ./gradlew :app:testDebugUnitTest
       - name: Build the debug APK
         run: ./gradlew :app:assembleDebug
       - name: Check 16 KB page alignment
