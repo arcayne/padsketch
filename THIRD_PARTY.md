@@ -18,7 +18,7 @@ All versions were verified on 2026-12-29.
 | Android NDK r30 | 30.0.16248370 | Android SDK licence for the toolchain, Apache-2.0 with LLVM exception for libc++ | `app/build.gradle.kts`, compiles native code. libc++ is linked statically and shipped | <https://developer.android.com/ndk/downloads> |
 | Android SDK Platform 17 QPR2 | 37.2 | Android SDK licence | `app/build.gradle.kts`, `compileSdk` | <https://developer.android.com/build/releases/about-agp> |
 | CMake from the Android SDK | 3.31.5 | BSD-3-Clause | `app/build.gradle.kts`, builds native code for the app | <https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md> |
-| Clang 22 and its runtime package `libclang-rt-22-dev` from Ubuntu 26.04 | 22.1.2 | Apache-2.0 with LLVM exception | `.github/workflows/ci.yml`, only the `rtsan` entry of the host job. The compiler is on the runner image, and the job installs the runtime | <https://packages.ubuntu.com/resolute/libclang-rt-22-dev> |
+| Clang 22 and its runtime package `libclang-rt-22-dev` from Ubuntu 26.04 | 22.1.2 | Apache-2.0 with LLVM exception | `.github/workflows/ci.yml`, only the `rtsan` entry of the host job and the `tsan` entry of the engine job. The compiler is on the runner image, and the jobs install the runtime | <https://packages.ubuntu.com/resolute/libclang-rt-22-dev> |
 | actions/checkout | 7.0.1 | MIT | `.github/workflows/ci.yml` | <https://github.com/actions/checkout/tags> |
 | actions/setup-java | 6.3.0 | MIT | `.github/workflows/ci.yml` | <https://github.com/actions/setup-java/tags> |
 | actions/upload-artifact | 7.0.2 | MIT | `.github/workflows/ci.yml` | <https://github.com/actions/upload-artifact/tags> |

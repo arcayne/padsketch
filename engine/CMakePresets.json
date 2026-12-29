@@ -19,11 +19,20 @@
       "cacheVariables": {
         "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
       }
+    },
+    {
+      "name": "tsan",
+      "displayName": "Debug build with ThreadSanitizer",
+      "inherits": "dev",
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-fsanitize=thread -O1"
+      }
     }
   ],
   "buildPresets": [
     { "name": "dev", "configurePreset": "dev" },
-    { "name": "asan-ubsan", "configurePreset": "asan-ubsan" }
+    { "name": "asan-ubsan", "configurePreset": "asan-ubsan" },
+    { "name": "tsan", "configurePreset": "tsan" }
   ],
   "testPresets": [
     {
@@ -32,6 +41,7 @@
       "output": { "outputOnFailure": true },
       "execution": { "noTestsAction": "error" }
     },
-    { "name": "asan-ubsan", "inherits": "dev", "configurePreset": "asan-ubsan" }
+    { "name": "asan-ubsan", "inherits": "dev", "configurePreset": "asan-ubsan" },
+    { "name": "tsan", "inherits": "dev", "configurePreset": "tsan" }
   ]
 }

@@ -12,15 +12,16 @@ permissions:
 jobs:
   engine:
     name: engine (${{ matrix.preset }}, ${{ matrix.cxx }})
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { preset: dev, cxx: g++-13 }
-          - { preset: dev, cxx: clang++-18 }
-          - { preset: asan-ubsan, cxx: g++-13 }
+          - { preset: dev, cxx: g++-13, runner: ubuntu-24.04 }
+          - { preset: dev, cxx: clang++-18, runner: ubuntu-24.04 }
+          - { preset: asan-ubsan, cxx: g++-13, runner: ubuntu-24.04 }
+          - { preset: tsan, cxx: clang++-22, runner: ubuntu-26.04 }
     env:
       CXX: ${{ matrix.cxx }}
     defaults:
@@ -30,6 +31,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install the ThreadSanitizer runtime
+        if: matrix.preset == 'tsan'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libclang-rt-22-dev
       - name: Configure
         run: cmake --preset ${{ matrix.preset }}
       - name: Build

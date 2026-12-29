@@ -11,10 +11,12 @@ FetchContent_Declare(doctest
 )
 FetchContent_MakeAvailable(doctest)
 
-set(golden_file "${PROJECT_SOURCE_DIR}/golden/tone-pattern.wav")
+set(tone_golden_file "${PROJECT_SOURCE_DIR}/golden/tone-pattern.wav")
+set(pad_golden_file "${PROJECT_SOURCE_DIR}/golden/pad-pattern.wav")
 
 add_executable(padsketch_host_tests
     compare_test.cpp
+    pad_pattern_test.cpp
     pattern_test.cpp
     test_main.cpp
     wav_test.cpp
@@ -23,12 +25,16 @@ target_link_libraries(padsketch_host_tests PRIVATE
     padsketch_host_lib
     doctest::doctest
 )
-target_compile_definitions(padsketch_host_tests PRIVATE PADSKETCH_GOLDEN_FILE="${golden_file}")
+target_compile_definitions(padsketch_host_tests PRIVATE
+    PADSKETCH_GOLDEN_FILE="${tone_golden_file}"
+    PADSKETCH_PAD_GOLDEN_FILE="${pad_golden_file}"
+)
 target_compile_options(padsketch_host_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 set_target_properties(padsketch_host_tests PROPERTIES CXX_EXTENSIONS OFF)
 
 add_test(NAME padsketch_host_tests COMMAND padsketch_host_tests)
-add_test(NAME golden_check COMMAND padsketch_host check "${golden_file}")
+add_test(NAME golden_check_tone COMMAND padsketch_host check tone "${tone_golden_file}")
+add_test(NAME golden_check_pads COMMAND padsketch_host check pads "${pad_golden_file}")
 
 # Built in every preset, so that every compiler sees it, but only RealtimeSanitizer can report it.
 add_executable(planted_violation planted_violation.cpp)

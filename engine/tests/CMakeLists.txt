@@ -10,14 +10,27 @@ FetchContent_Declare(doctest
 )
 FetchContent_MakeAvailable(doctest)
 
+find_package(Threads REQUIRED)
+
 add_executable(padsketch_engine_tests
     engine_test.cpp
+    spsc_queue_test.cpp
+    test_kit_test.cpp
+    voices_test.cpp
 )
-target_link_libraries(padsketch_engine_tests PRIVATE padsketch::engine doctest::doctest)
 target_compile_definitions(padsketch_engine_tests PRIVATE
     PADSKETCH_EXPECTED_ENGINE_VERSION="${PROJECT_VERSION}"
 )
-target_compile_options(padsketch_engine_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
-set_target_properties(padsketch_engine_tests PROPERTIES CXX_EXTENSIONS OFF)
-
 add_test(NAME padsketch_engine_tests COMMAND padsketch_engine_tests)
+
+add_executable(padsketch_engine_two_thread_tests two_thread_test.cpp)
+target_link_libraries(padsketch_engine_two_thread_tests PRIVATE Threads::Threads)
+add_test(NAME padsketch_engine_two_thread_tests COMMAND padsketch_engine_two_thread_tests)
+# A lost value would leave a thread waiting for ever.
+set_tests_properties(padsketch_engine_two_thread_tests PROPERTIES TIMEOUT 120)
+
+foreach(target padsketch_engine_tests padsketch_engine_two_thread_tests)
+    target_link_libraries(${target} PRIVATE padsketch::engine doctest::doctest)
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
+endforeach()

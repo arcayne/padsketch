@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.28)
 
-project(padsketch_engine VERSION 0.2.0 LANGUAGES CXX)
+project(padsketch_engine VERSION 0.3.0 LANGUAGES CXX)
 
 # No C++20 modules here. Without this, Clang builds would need clang-scan-deps.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
@@ -12,6 +12,7 @@ option(PADSKETCH_ENGINE_BUILD_TESTS
 
 add_library(padsketch_engine STATIC
     src/engine.cpp
+    src/test_kit.cpp
 )
 add_library(padsketch::engine ALIAS padsketch_engine)
 

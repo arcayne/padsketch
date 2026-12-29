@@ -57,6 +57,10 @@ ctest --preset dev
 cmake --preset asan-ubsan
 cmake --build --preset asan-ubsan
 ctest --preset asan-ubsan
+
+cmake --preset tsan
+cmake --build --preset tsan
+ctest --preset tsan
 ```
 
 Run the `dev` commands with gcc 13 and with clang 18. Choose the compiler when configuring:
@@ -78,8 +82,16 @@ cmake --build --preset asan-ubsan
 ctest --preset asan-ubsan
 ```
 
-The host tests include the golden check. Never regenerate a golden file to make a test pass. The
-preset `rtsan` needs clang 20 or later with its runtime library, and it runs in CI.
+The host tests include the golden check of both patterns. To run one check alone, after the `dev`
+build:
+
+```sh
+./build/dev/padsketch_host check tone golden/tone-pattern.wav
+./build/dev/padsketch_host check pads golden/pad-pattern.wav
+```
+
+Never regenerate a golden file to make a test pass. The preset `rtsan` needs clang 20 or later
+with its runtime library, and it runs in CI.
 
 App, from the repository root:
 
@@ -108,6 +120,7 @@ scripts/check-spdx-headers.sh
 - The engine builds without warnings and its tests pass with gcc 13 and clang 18.
 - The host builds without warnings and its tests pass.
 - The `asan-ubsan` tests pass.
+- The `tsan` tests of the engine pass.
 - New behaviour has tests.
 - `scripts/check-spdx-headers.sh` passes.
 - The app builds and its APK passes the alignment check. If you cannot build it locally, say so
