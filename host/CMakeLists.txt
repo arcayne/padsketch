@@ -35,3 +35,6 @@ add_executable(padsketch_host src/main.cpp)
 target_link_libraries(padsketch_host PRIVATE padsketch_host_lib)
 target_compile_options(padsketch_host PRIVATE -Wall -Wextra -Wpedantic -Werror)
 set_target_properties(padsketch_host PROPERTIES CXX_EXTENSIONS OFF)
+
+enable_testing()
+add_subdirectory(tests)
