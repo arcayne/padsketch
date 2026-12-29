@@ -10,10 +10,26 @@ add_subdirectory(
     "${CMAKE_CURRENT_BINARY_DIR}/engine"
 )
 
+# Update the tag, the hash and THIRD_PARTY.md together. Never use 1.11.0: it has a
+# use-after-free in data callbacks.
+include(FetchContent)
+FetchContent_Declare(oboe
+    URL https://github.com/google/oboe/archive/refs/tags/1.11.2.tar.gz
+    URL_HASH SHA256=fcd94c23221770dd720c458c0f49794c4adbb94568ccdf5aaa05a3bcb1e46bf6
+    SYSTEM
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(oboe)
+# Oboe turns warnings into errors in its own debug build. A new NDK must not break the build
+# through third-party code.
+target_compile_options(oboe PRIVATE -Wno-error)
+
 add_library(padsketch_jni SHARED
+    audio_output.cpp
     engine_bridge.cpp
 )
-target_link_libraries(padsketch_jni PRIVATE padsketch::engine)
+target_compile_options(padsketch_jni PRIVATE -Wall -Wextra -Wpedantic -Werror)
+target_link_libraries(padsketch_jni PRIVATE padsketch::engine oboe log)
 set_target_properties(padsketch_jni PROPERTIES
     CXX_EXTENSIONS OFF
     CXX_SCAN_FOR_MODULES OFF
