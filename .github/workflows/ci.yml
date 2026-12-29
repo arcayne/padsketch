@@ -37,6 +37,40 @@ jobs:
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
 
+  host:
+    name: host (${{ matrix.preset }}, ${{ matrix.cxx }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { preset: dev, cxx: g++-13, runner: ubuntu-24.04 }
+          - { preset: dev, cxx: clang++-18, runner: ubuntu-24.04 }
+          - { preset: asan-ubsan, cxx: g++-13, runner: ubuntu-24.04 }
+          - { preset: rtsan, cxx: clang++-22, runner: ubuntu-26.04 }
+    env:
+      CXX: ${{ matrix.cxx }}
+    defaults:
+      run:
+        working-directory: host
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the RealtimeSanitizer runtime
+        if: matrix.preset == 'rtsan'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libclang-rt-22-dev
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+      # Verbose, so that the log shows the largest difference that the golden check prints.
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }} --verbose
+
   app:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
