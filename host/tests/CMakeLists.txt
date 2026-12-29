@@ -26,7 +26,7 @@ target_link_libraries(padsketch_host_tests PRIVATE
     doctest::doctest
 )
 target_compile_definitions(padsketch_host_tests PRIVATE
-    PADSKETCH_TONE_GOLDEN_FILE="${tone_golden_file}"
+    PADSKETCH_GOLDEN_FILE="${tone_golden_file}"
     PADSKETCH_PAD_GOLDEN_FILE="${pad_golden_file}"
 )
 target_compile_options(padsketch_host_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
