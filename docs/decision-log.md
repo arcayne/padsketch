@@ -80,7 +80,7 @@ The first four rows restate choices that contract S3 fixed. The others were made
 
 ## Choices made while implementing S4
 
-The first eight rows restate choices that contract S4 fixed. The others were made on the way.
+The first nine rows restate choices that contract S4 fixed. The others were made on the way.
 
 | Date | Choice | Reason |
 | --- | --- | --- |
@@ -90,6 +90,7 @@ The first eight rows restate choices that contract S4 fixed. The others were mad
 | 2026-12-29 | Events apply at the start of the next block. | Events at sample offsets inside a block arrive with the sequencer. |
 | 2026-12-29 | The event queue has one producer and one consumer. Only one thread at a time may call `triggerPad()`, and never while `prepare()` runs. | In the app both calls come from the main thread, so the queue needs no lock. |
 | 2026-12-29 | The engine sums in double and converts to float once per frame. | A compiler that fuses a multiply and an add then changes the result by one float step at most. |
+| 2026-12-29 | The tone path, its tests and `host/golden/tone-pattern.wav` do not change. | The tone golden check then shows that the new code leaves the old output alone. |
 | 2026-12-29 | A full pool steals the voice whose note started first, with a fade of 2 ms. If every voice is already stealing, the new note is dropped and counted. | The fade avoids a click, and the work per event stays bounded. |
 | 2026-12-29 | The engine job in CI has a `tsan` entry with Clang 22 on `ubuntu-26.04`, and `libclang-rt-22-dev` from the Ubuntu archive. | The host job already uses this runner, compiler and package for `rtsan`. |
 | 2026-12-29 | `prepare()` empties the queue by popping, as the consumer. | The queue has no other member functions, and `process()` is not running then. |
@@ -97,5 +98,6 @@ The first eight rows restate choices that contract S4 fixed. The others were mad
 | 2026-12-29 | The start numbers of notes have 64 bits. | They never wrap around in practice, so finding the oldest note is a plain comparison. |
 | 2026-12-29 | The preset `tsan` adds `-O1` to the debug build and sets no run-time options. | The documentation of ThreadSanitizer advises `-O1` or higher. A program with a report fails by default, so the test fails too. |
 | 2026-12-29 | The two-thread tests are a program and a ctest test of their own, with a time limit of 120 seconds. | The output of ctest then names them, also in the CI log. A lost value would otherwise leave a thread waiting for ever. |
-| 2026-12-29 | The test programs of the engine link `Threads::Threads`, which comes with CMake. | It is the portable way to use `std::thread`, and it is not a new dependency. |
+| 2026-12-29 | The two-thread test program links `Threads::Threads`, which comes with CMake. | It is the portable way to use `std::thread`, and it is not a new dependency. |
 | 2026-12-29 | `renderPadPattern()` returns the render together with the counters of the engine, and the host library passes the engine's headers on. | The host tests check the counters, and the engine is local to the function. |
+| 2026-12-29 | The ctest test `golden_check` is now `golden_check_tone`, next to `golden_check_pads`. | The output of ctest then says which pattern failed. |
