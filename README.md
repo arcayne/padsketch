@@ -87,9 +87,10 @@ You need JDK 21 and the Android SDK with these packages:
 sdkmanager --install "ndk;30.0.16248370" "platforms;android-37.2" "cmake;3.31.5"
 ```
 
-Then, from the repository root:
+Then, from the repository root, run the unit tests, build the debug APK and check it:
 
 ```sh
+./gradlew :app:testDebugUnitTest
 ./gradlew :app:assembleDebug
 scripts/check-16kb-alignment.sh app/build/outputs/apk/debug/app-debug.apk
 ```

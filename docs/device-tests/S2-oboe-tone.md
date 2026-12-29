@@ -16,10 +16,10 @@ each of two changes of the output route.
 
 ## Steps
 
-1. Open padsketch. The first line must read `padsketch engine 0.2.0`, and the text at the bottom
-   must say `state: running`.
+1. Open padsketch. The first line must read `padsketch engine` and the engine version of the
+   build, and the text at the bottom must say `state: running`.
 2. Note the stream properties in the results table, with the xrun count as "xruns at start".
-3. Tap the large area. It turns green and the tone starts. Raise the volume until you hear the
+3. Tap the tone button. It turns green and the tone starts. Raise the volume until you hear the
    tone clearly.
 4. Tap a few times to switch the tone off and on. There must be no click.
 5. Leave the tone on and listen for five minutes. Do not touch the phone. The screen stays on.

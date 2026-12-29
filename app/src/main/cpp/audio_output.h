@@ -69,6 +69,12 @@ public:
 
     void setToneEnabled(bool enabled);
 
+    // Queues a note on a pad and returns true if the engine accepted it. Returns false, without
+    // calling the engine, if no stream is open or the stream has reported an error: the note
+    // would otherwise wait in the queue until the next start() discards it. Does not log,
+    // allocate, wait or call the stream.
+    bool triggerPad(int pad, float velocity);
+
     // The state of the stream as plain ASCII text, with one "key: value" per line.
     [[nodiscard]] std::string describe() const;
 
@@ -104,6 +110,7 @@ private:
     std::string failure_;  // Why the last start() failed. Empty if it did not.
     bool restartPending_ = false;  // A stream reported an error and is not replaced yet.
     int restarts_ = 0;             // Streams started to replace one that reported an error.
+    std::int64_t prepareMicros_ = 0;  // How long the last Engine::prepare() took.
 };
 
 }  // namespace padsketch::app
