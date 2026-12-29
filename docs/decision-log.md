@@ -31,3 +31,28 @@ These come from contract S1 and are not reopened without a new contract.
 | 2026-12-29 | The LICENSE check compares against a pinned commit of the SPDX list. | A change upstream cannot break unrelated pull requests. |
 | 2026-12-29 | `engine/CMakePresets.json` has no SPDX line. | JSON has no comments, and the header check does not cover JSON. |
 | 2026-12-29 | C++20 module scanning is off. | No code uses modules, and scanning would make clang builds depend on clang-scan-deps. |
+
+## Choices made while implementing S2
+
+The first six rows restate choices that contract S2 fixed. The others were made on the way.
+
+| Date | Choice | Reason |
+| --- | --- | --- |
+| 2026-12-29 | Oboe 1.11.2 is fetched by CMake as a source archive with a pinned SHA-256 and linked statically. Not the prefab package, a submodule or a vendored copy. | The prefab package is a prebuilt binary that needs the shared C++ runtime. Fetching works the same way as for doctest and keeps third-party code out of the repository. Oboe 1.11.0 is ruled out because it has a use-after-free in data callbacks. |
+| 2026-12-29 | The output stream asks for low latency, exclusive sharing, float and stereo. It sets no sample rate and no frames per callback, and its buffer is two bursts. | This is Google's recipe for low latency. The device runs at its native rate and block size, so nothing is resampled or rebuffered. |
+| 2026-12-29 | Only the main thread opens, starts, stops and closes the stream. The audio thread only renders, and the Oboe error thread only writes atomics. | With one owner, the stream needs no lock in our code and cannot be closed under a caller. |
+| 2026-12-29 | After an error, the UI's 500 ms poll restarts the stream by calling `startAudio()`. The error callback never stops, closes or reopens it. | It keeps the main thread as the only owner. The price is a gap of up to half a second plus the time to replace the stream, for example after unplugging headphones. |
+| 2026-12-29 | The test tone is a 440 Hz sine with a peak of 0.25 (about -12 dBFS) and linear 10 ms ramps. | It is loud enough to hear a glitch and quiet enough to be safe. The ramps avoid clicks. |
+| 2026-12-29 | Warnings in Oboe's own code are not errors, but warnings in our JNI code are. | A newer NDK may add warnings to code that we do not control. |
+| 2026-12-29 | The gain is stored as a whole number of ramp steps, not as an accumulated float. | It reaches zero and full gain after exactly the ramp length, with no rounding to correct. |
+| 2026-12-29 | The gain moves before each frame is rendered, not after. | The last frame of a fade-out is then exactly zero, so the fade fits in the ramp length. |
+| 2026-12-29 | `prepare()` with a sample rate that is not positive and finite leaves the engine unprepared, and `process()` then writes silence (Amendment 1). | A bad rate from a device must not put NaN or a wrong pitch on the output. Silence is safe, and the next valid `prepare()` recovers. |
+| 2026-12-29 | If `setBufferSizeInFrames` fails, `start()` logs a warning and keeps the stream (Amendment 1). The properties show the buffer size that the stream reports. | The stream still plays, only with a different latency. |
+| 2026-12-29 | The poll calls `startAudio()` on every tick without asking first whether a restart is needed, and the bridge has no `audioNeedsRestart()` (Amendment 1). | `AudioOutput::start()` does nothing while a healthy stream is open. Calling it every time also retries after a failed start, and recovers when another instance of the activity has stopped the stream. |
+| 2026-12-29 | "restarts" counts the streams that were started to replace one that reported an error. Leaving the app and coming back does not count. | It answers the question that matters in the device test. |
+| 2026-12-29 | The properties are a snapshot from before the stream starts, except for the device ID and the xrun count, which are read live. | The fixed properties do not change after the stream is open, so they are read once. Those two can change while it runs, and Oboe makes both safe to read at any moment. |
+| 2026-12-29 | Without an open stream, `streamInfo()` leaves out the stream properties. | There is nothing true to show. |
+| 2026-12-29 | The tone area and the properties text share the height equally, and the text scrolls. | The text fits on small screens, in landscape and with large fonts. |
+| 2026-12-29 | The error callback overrides only `onError`, records the error and returns `true`, so Oboe does not stop or close the stream. `AudioOutput::stop()` on the main thread is the only code that does (Amendment 2). | By default Oboe closes the stream on a thread of its own, possibly while the main thread is using it. `isMMapUsed()` reads the stream without Oboe's lock, so that could crash the app. The price is that the stop and the close after an error now run on the main thread. |
+| 2026-12-29 | When `start()` finds that the stream has reported an error, it logs one warning with the error text before it calls `stop()` (Amendment 2). | The poll replaces the stream before it refreshes the text on screen, so the error would not be visible anywhere else. The time until the next `opened an output stream` line measures the work on the main thread. |
+| 2026-12-29 | In the device test, the gap in the tone while the output route changes does not count as a glitch, and the route change step comes before leaving the app (Amendment 2). | The gap is the known price of restarting by polling, so counting it would fail every run. The step needs the tone to be playing, and leaving the app turns it off. |
