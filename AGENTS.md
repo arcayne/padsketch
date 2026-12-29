@@ -96,6 +96,7 @@ with its runtime library, and it runs in CI.
 App, from the repository root:
 
 ```sh
+./gradlew :app:testDebugUnitTest
 ./gradlew :app:assembleDebug
 scripts/check-16kb-alignment.sh app/build/outputs/apk/debug/app-debug.apk
 ```
@@ -121,6 +122,7 @@ scripts/check-spdx-headers.sh
 - The host builds without warnings and its tests pass.
 - The `asan-ubsan` tests pass.
 - The `tsan` tests of the engine pass.
+- The unit tests of the app pass.
 - New behaviour has tests.
 - `scripts/check-spdx-headers.sh` passes.
 - The app builds and its APK passes the alignment check. If you cannot build it locally, say so

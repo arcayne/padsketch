@@ -101,3 +101,28 @@ The first nine rows restate choices that contract S4 fixed. The others were made
 | 2026-12-29 | The two-thread test program links `Threads::Threads`, which comes with CMake. | It is the portable way to use `std::thread`, and it is not a new dependency. |
 | 2026-12-29 | `renderPadPattern()` returns the render together with the counters of the engine, and the host library passes the engine's headers on. | The host tests check the counters, and the engine is local to the function. |
 | 2026-12-29 | The ctest test `golden_check` is now `golden_check_tone`, next to `golden_check_pads`. | The output of ctest then says which pattern failed. |
+
+## Choices made while implementing S5
+
+The first eight rows restate choices that contract S5 fixed. The others were made on the way.
+
+| Date | Choice | Reason |
+| --- | --- | --- |
+| 2026-12-29 | `triggerPad` is a plain JNI call, without `@FastNative` or `@CriticalNative`. | The minimum SDK is 29, and the annotations are public API only from level 34. The price is that the return of the call can wait while the runtime suspends threads. |
+| 2026-12-29 | `triggerPad` is called on the main thread only. | `prepare()` also runs there, so the event queue has one producer and never gets an event during `prepare()`. |
+| 2026-12-29 | The grid does not ask for unbuffered dispatch. This departs from the touch rules of the spec. | Only down events play notes, and Android does not batch those. The request would only add move events during a roll. It comes back with the first feature that reads moves, or if the device test shows late down events. |
+| 2026-12-29 | `AudioOutput` refuses a pad while no stream is open or after the stream has reported an error. | The event would otherwise wait in the queue and be discarded by the next `prepare()`. |
+| 2026-12-29 | The velocity falls evenly from 1.0 at the top edge of a pad to 0.25 at its bottom edge. A fixed mode plays every note at 1.0. The app starts in the position mode. | The spec takes the velocity from where the finger lands. With the floor, a touch at the bottom edge still sounds. |
+| 2026-12-29 | Every point of the grid belongs to a pad. The gaps are only drawn. | A touch between two pads is never lost. |
+| 2026-12-29 | Only a down event plays a note. A finger that slides to another pad plays nothing and keeps its first pad lit. | Slides need move events, which this version does not read. |
+| 2026-12-29 | A rotation or another configuration change still relaunches the activity and stops the audio. | It is the behaviour of S2. The device test locks the rotation. |
+| 2026-12-29 | A pad is lit while a finger is on it, also if its note was refused. | The light shows the touch. `pad refused` shows the lost note. |
+| 2026-12-29 | A touch counts as a pad touch only if it led to a call of `triggerPad`. | `pad touches` is then always the sum of the accepted and the refused calls, as the device test expects. The two differ only for a grid without area. |
+| 2026-12-29 | The tracker of the lit pads follows up to 32 pointers in arrays of a fixed size, and ignores more. A pad that is touched beyond that plays but does not light. | It is twice what the contract asks for, and the handler then allocates nothing. |
+| 2026-12-29 | The touch counts are a plain class next to the pad logic, with unit tests of their own. | The ranges of the delays decide whether unbuffered dispatch comes back, so they should be tested. |
+| 2026-12-29 | The touch counts belong to the activity and start at zero when it is relaunched. The counters of the engine run as long as the process. | A lower `pad touches` then shows a relaunch, which the device test relies on. |
+| 2026-12-29 | The velocity mode is Compose state in the object that the grid already holds, and the handler reads it at each touch. | There is one copy of the mode, and changing it recomposes the button but neither the grid nor the touch handler. |
+| 2026-12-29 | The compositions of the grid are counted in a `SideEffect`. | Compose runs it after every successful composition, so a composition that was thrown away does not count. |
+| 2026-12-29 | "A third of the height" is a third of the area inside the system bars and the screen margin. The text gets all the height that the grid leaves over. | The text then shows as many lines as possible, and a reading of the device test needs 15 of them. |
+| 2026-12-29 | `prepare us` and the counters of the engine are shown also while no stream is open. `prepare us` is the time of the last `prepare()`. | They stay true without a stream, unlike the stream properties. |
+| 2026-12-29 | Gradle prints the name and result of every unit test of the app. | By default it prints only failures, and the CI log must show which tests ran. |
