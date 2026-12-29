@@ -50,6 +50,25 @@ after" is the count after each of the two changes, for example "1, 2".
 
 | Phone model | Android version | Commit of the build | Starting route | Connected route | Tone back after connecting | Tone back after disconnecting | Restarts before | Restarts after | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| OnePlus 10 Pro (NE2213) | 16 | a2a7213 | Speaker | Bluetooth earbuds | Not confirmed | Not confirmed | 0 | 1, 2 | Baseline before Amendment 2 |
+| OnePlus 10 Pro (NE2213) | 16 | b809bb0 | Bluetooth | Speaker, then Bluetooth earbuds | Yes, see the note | Yes, see the note | Not read | Not read | Three route changes, see the note |
+
+Runs of 2026-12-29 on the OnePlus 10 Pro, both with local debug builds. The main session recorded
+the `padsketch` and audio log lines of both runs over adb.
+
+- Build of a2a7213, before Amendment 2: the tester reported the three `restarts` counts and did not
+  say whether the tone was heard after each change. In the log, a new stream was running on the new
+  route 0.29 s and 0.25 s after the two changes. Both times a thread that Oboe created stopped and
+  closed the old stream.
+- Build of b809bb0, with Amendment 2: the run started on a Bluetooth route. The route then changed
+  three times: to the speaker, to the Bluetooth earbuds and back to the speaker. The tester
+  reported that the tone was on and that the behaviour was good, and did not report the `restarts`
+  counts or the result of step 4. In the log, each change was reported as `ErrorDisconnected`, the
+  main thread stopped and closed the old stream, and a new stream was open 31 ms, 45 ms and 34 ms
+  after the warning. A new stream was running 0.45 s, 0.33 s and 0.08 s after the three changes.
+  The log shows three restarts and no crash. The five-minute run was not repeated.
+- In the second run the system relaunched the activity twice before the route changes, which
+  stops the stream and switches the tone off. This is not part of the route change step.
 
 The test passes if no glitch was heard, and if the tone came back and `restarts` went up after each
 route change. The gap while the route changes does not count as a glitch. If the xrun count went up
