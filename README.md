@@ -4,8 +4,8 @@ padsketch is an open-source music sketchpad for Android phones. The plan is a cl
 sketchpad with a native C++ engine, a Kotlin and Jetpack Compose UI, and export of Sets that
 open in Ableton Live and on Ableton Move.
 
-**Status: pre-alpha skeleton.** The engine outputs silence and the app shows only the engine
-version. There is nothing to make music with yet.
+**Status: pre-alpha.** The app plays a test tone through a low-latency audio stream and shows
+the properties of that stream. There is nothing to make music with yet.
 
 "padsketch" is a working name. The application ID and namespace `com.example.padsketch` are
 placeholders and must change before any release.
@@ -17,7 +17,7 @@ placeholders and must change before any release.
 | `engine/` | C++20 engine with no Android code in it |
 | `app/` | Android app, which links the engine through JNI |
 | `scripts/` | Checks that run locally and in CI |
-| `docs/` | Decision log and delivery contracts |
+| `docs/` | Decision log, delivery contracts and device tests |
 
 ## Build and test the engine
 
@@ -54,6 +54,27 @@ scripts/check-16kb-alignment.sh app/build/outputs/apk/debug/app-debug.apk
 ```
 
 The app supports Android 10 (API level 29) and later on arm64-v8a and x86_64.
+
+The first build downloads the Oboe source from GitHub. To build offline, unpack the Oboe release
+named in [THIRD_PARTY.md](THIRD_PARTY.md) and point CMake's `FETCHCONTENT_SOURCE_DIR_OBOE` at it.
+Add this to `defaultConfig` in `app/build.gradle.kts`, and do not commit it:
+
+```kotlin
+externalNativeBuild {
+    cmake {
+        arguments += "-DFETCHCONTENT_SOURCE_DIR_OBOE=/path/to/oboe-1.11.2"
+    }
+}
+```
+
+CMake does not check the hash of a local copy.
+
+## Try the tone
+
+Install the debug APK, turn the volume down and open the app. Tap the large area to start the
+tone, and tap it again to stop. The text below it shows what kind of audio stream the phone
+granted. The tone stops when you leave the app. To test a phone properly, follow
+[docs/device-tests/S2-oboe-tone.md](docs/device-tests/S2-oboe-tone.md).
 
 ## Licence
 
