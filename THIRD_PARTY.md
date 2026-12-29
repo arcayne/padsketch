@@ -15,6 +15,8 @@ All versions were verified on 2026-12-29.
 | Kotlin, its standard library and the Compose compiler plugin | 2.5.0 | Apache-2.0 | `build.gradle.kts`, compiles the app. The standard library is shipped | <https://kotlinlang.org/docs/releases.html> |
 | Jetpack Compose BOM (Compose Foundation and what it needs) | 2026.12.00 | Apache-2.0 | `app/build.gradle.kts`, UI. Shipped | <https://developer.android.com/develop/ui/compose/bom> |
 | AndroidX Activity Compose | 1.13.1 | Apache-2.0 | `app/build.gradle.kts`, hosts the Compose UI. Shipped | <https://developer.android.com/jetpack/androidx/releases/activity> |
+| JUnit 4 | 4.13.2 | EPL-1.0 | `app/build.gradle.kts`, unit tests of the app. Not shipped | <https://repo1.maven.org/maven2/junit/junit/> |
+| Hamcrest Core | 1.3 | BSD-3-Clause | Brought in by JUnit 4, unit tests of the app. Not shipped | <https://repo1.maven.org/maven2/org/hamcrest/hamcrest-core/> |
 | Android NDK r30 | 30.0.16248370 | Android SDK licence for the toolchain, Apache-2.0 with LLVM exception for libc++ | `app/build.gradle.kts`, compiles native code. libc++ is linked statically and shipped | <https://developer.android.com/ndk/downloads> |
 | Android SDK Platform 17 QPR2 | 37.2 | Android SDK licence | `app/build.gradle.kts`, `compileSdk` | <https://developer.android.com/build/releases/about-agp> |
 | CMake from the Android SDK | 3.31.5 | BSD-3-Clause | `app/build.gradle.kts`, builds native code for the app | <https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md> |

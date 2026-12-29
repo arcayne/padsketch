@@ -46,4 +46,13 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.activity:activity-compose:1.13.1")
+
+    testImplementation("junit:junit:4.13.2")
+}
+
+// Gradle prints only failed tests by default. The log must show which tests ran.
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("passed", "skipped", "failed")
+    }
 }
