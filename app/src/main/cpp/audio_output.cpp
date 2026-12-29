@@ -45,16 +45,23 @@ oboe::DataCallbackResult EngineDataCallback::onAudioReady(oboe::AudioStream* /* 
 
 ErrorCallback::ErrorCallback(std::shared_ptr<StreamErrorState> state) : state_(std::move(state)) {}
 
-void ErrorCallback::onErrorAfterClose(oboe::AudioStream* /* stream */, oboe::Result error) {
+bool ErrorCallback::onError(oboe::AudioStream* /* stream */, oboe::Result error) {
     state_->lastError.store(static_cast<std::int32_t>(error), std::memory_order_relaxed);
     // Pairs with the acquire load in AudioOutput::needsRestart(), so that whoever sees the flag
     // also sees the error code.
-    state_->closedByError.store(true, std::memory_order_release);
+    state_->errorReported.store(true, std::memory_order_release);
+    // Oboe now leaves the stream open. AudioOutput::stop() stops and closes it.
+    return true;
 }
 
 bool AudioOutput::start() {
     if (stream_ && !needsRestart()) {
         return true;
+    }
+    if (needsRestart()) {
+        const auto error = static_cast<oboe::Result>(errorState_->lastError.load());
+        __android_log_print(ANDROID_LOG_WARN, "padsketch",
+                            "the output stream reported an error: %s", oboe::convertToText(error));
     }
     stop();
 
@@ -123,9 +130,8 @@ bool AudioOutput::start() {
 void AudioOutput::stop() {
     restartPending_ = restartPending_ || needsRestart();
     if (stream_) {
-        // The error thread may have closed the stream already, or may be closing it now. Both
-        // calls then return an error, which does not matter here, and close() still waits until
-        // the stream is really closed.
+        // This is the only code that stops and closes a stream, also after an error. stop() may
+        // then fail, which does not matter here, because close() still closes the stream.
         stream_->stop();
         stream_->close();
         stream_.reset();
@@ -136,7 +142,7 @@ void AudioOutput::stop() {
 }
 
 bool AudioOutput::needsRestart() const {
-    return errorState_ && errorState_->closedByError.load(std::memory_order_acquire);
+    return errorState_ && errorState_->errorReported.load(std::memory_order_acquire);
 }
 
 void AudioOutput::setToneEnabled(bool enabled) {
@@ -147,7 +153,7 @@ std::string AudioOutput::describe() const {
     std::string state = "stopped";
     if (needsRestart()) {
         const auto error = static_cast<oboe::Result>(errorState_->lastError.load());
-        state = std::string("closed after an error (") + oboe::convertToText(error) + ")";
+        state = std::string("error (") + oboe::convertToText(error) + ")";
     } else if (stream_) {
         state = "running";
     } else if (!failure_.empty()) {
@@ -163,7 +169,7 @@ std::string AudioOutput::describe() const {
         properties.deviceId = stream_->getDeviceId();
         text += describeProperties(properties);
 
-        // Oboe locks this against a concurrent close, and returns an error once closed.
+        // Oboe returns an error if the stream cannot report a count.
         const oboe::ResultWithValue<std::int32_t> xruns = stream_->getXRunCount();
         appendLine(text, "xruns", xruns ? std::to_string(xruns.value()) : "n/a");
     }

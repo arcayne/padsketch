@@ -15,7 +15,7 @@ object EngineBridge {
 
     /**
      * Makes sure that audio is running, and returns true if it is. Does nothing while a healthy
-     * stream is open, and replaces a stream that an error closed.
+     * stream is open, and replaces a stream that has reported an error.
      */
     external fun startAudio(): Boolean
 

@@ -30,17 +30,18 @@ private:
 
 // Written by the Oboe error thread, read by the main thread. Each stream has its own.
 struct StreamErrorState {
-    std::atomic<bool> closedByError{false};
-    std::atomic<std::int32_t> lastError{0};  // An oboe::Result. Valid once closedByError is true.
+    std::atomic<bool> errorReported{false};
+    std::atomic<std::int32_t> lastError{0};  // An oboe::Result. Valid once errorReported is true.
 };
 
-// Records that Oboe closed the stream after an error. It never touches a stream.
+// Records that the stream reported an error. It never touches a stream.
 class ErrorCallback final : public oboe::AudioStreamErrorCallback {
 public:
     explicit ErrorCallback(std::shared_ptr<StreamErrorState> state);
 
-    // Runs on a thread that Oboe creates, after Oboe has stopped and closed the stream.
-    void onErrorAfterClose(oboe::AudioStream* stream, oboe::Result error) override;
+    // Runs on a thread that Oboe creates, while the stream is still open. Returns true, which
+    // tells Oboe not to stop or close the stream. AudioOutput::stop() does both.
+    bool onError(oboe::AudioStream* stream, oboe::Result error) override;
 
 private:
     const std::shared_ptr<StreamErrorState> state_;
@@ -54,15 +55,16 @@ public:
     AudioOutput& operator=(const AudioOutput&) = delete;
 
     // Opens and starts a stream. Returns true if audio is running afterwards. Does nothing if a
-    // stream is already open and was not closed by an error.
+    // stream is already open and has not reported an error.
     bool start();
 
     // Stops and closes the stream, if there is one. When it returns, no audio callback is
     // running and none will run.
     void stop();
 
-    // True when Oboe closed the current stream after an error, for example because the
-    // headphones were unplugged. The next start() replaces it.
+    // True when the current stream has reported an error, for example because the headphones
+    // were unplugged. The stream stays open until the next start() replaces it or stop() closes
+    // it.
     [[nodiscard]] bool needsRestart() const;
 
     void setToneEnabled(bool enabled);
@@ -72,8 +74,7 @@ public:
 
 private:
     // What the device granted. Read once, after opening and before starting the stream, because
-    // the error thread can close the stream at any time after that. Only deviceId can change
-    // later.
+    // it does not change after that. Only deviceId can change later.
     struct StreamProperties {
         oboe::AudioApi audioApi;
         std::int32_t sampleRate;
@@ -101,8 +102,8 @@ private:
     std::optional<StreamProperties> properties_;
 
     std::string failure_;  // Why the last start() failed. Empty if it did not.
-    bool restartPending_ = false;  // An error closed a stream that has not been replaced yet.
-    int restarts_ = 0;             // Streams started to replace one that an error closed.
+    bool restartPending_ = false;  // A stream reported an error and is not replaced yet.
+    int restarts_ = 0;             // Streams started to replace one that reported an error.
 };
 
 }  // namespace padsketch::app
