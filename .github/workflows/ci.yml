@@ -52,7 +52,9 @@ jobs:
           java-version: "21"
       # Keep these versions in step with app/build.gradle.kts.
       - name: Install NDK r30 and the SDK packages
+        # `yes` ends with SIGPIPE, so this step must not enable pipefail.
         run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
             "ndk;30.0.16248370" \
             "platforms;android-37.2" \
