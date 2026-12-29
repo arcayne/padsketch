@@ -1,0 +1,20 @@
+# CMake
+engine/build/
+
+# Gradle and Android
+.gradle/
+.kotlin/
+.cxx/
+/build/
+/app/build/
+local.properties
+
+# Signing keys never belong in the repository
+*.jks
+*.keystore
+
+# IDEs and operating systems
+.idea/
+.vscode/
+*.iml
+.DS_Store
