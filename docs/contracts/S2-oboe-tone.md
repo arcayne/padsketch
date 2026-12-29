@@ -191,3 +191,69 @@ The review of the first hand-back found gaps in this contract. The rules below r
 4. `docs/device-tests/S2-oboe-tone.md` says that a click when leaving the app while the tone plays is a known limit of this version and does not count as a glitch. The stream closes before the fade-out has finished.
 
 Update the rows in `docs/decision-log.md` that these rules change, and add rows for rules 1 and 3.
+
+## Amendment 2, from the walkthrough for the owner's read on 2026-12-29
+
+The walkthrough found that the code does not keep one of this contract's fixed decisions: "the stream is opened, started, stopped and closed on the main thread only". After an error, Oboe stops and closes the stream on a thread of its own, and only then calls `onErrorAfterClose`. The rules below replace the earlier text where they differ. Everything else stands, including Amendment 1.
+
+### Why
+
+- Oboe 1.11.2 runs the error callbacks on a helper thread. If `onError` returns false, which is the default, that thread calls `requestStop()` and `close()` on the stream before it calls `onErrorAfterClose` (`internalErrorCallback` in `src/aaudio/AudioStreamAAudio.cpp`). So a second thread closes the stream while the main thread may be using it.
+- Oboe guards the stream methods that our code calls against that, with one exception: `oboe::OboeExtensions::isMMapUsed()`. It reads the system stream handle without Oboe's stream lock (`src/aaudio/AAudioExtensions.h`) and passes it to `AAudioStream_isMMapUsed`. It is the only public way to ask whether MMAP is used, so the call site cannot make it safe.
+- `AudioOutput::start()` calls it between `openStream()` and `requestStart()`. The code assumes that no error arrives before the stream starts. Oboe does not promise that: it accepts error callbacks as soon as the stream is open. AOSP main shows that a stream without MMAP reports a device change as an error even when it was never started (`AudioStreamLegacy::onAudioDeviceUpdate` and `forceDisconnect`), and that `AAudioStream_isMMapUsed` does not check for a null or closed stream. An error in that gap could therefore crash the app.
+- Limits of this evidence: the crash was not reproduced. The Oboe side was read in the pinned 1.11.2 source. The platform side was read on AOSP main as fetched excerpts, and the test phone runs Android 16.
+
+### Rules
+
+They replace the text of section 2 on `StreamErrorState`, on `ErrorCallback`, on `needsRestart()`, on what makes `stop()` safe and on the states that `describe()` lists.
+
+1. `ErrorCallback` overrides `bool onError(oboe::AudioStream*, oboe::Result)` and no other callback. It stores the error code, sets the flag and returns `true`. The order and the memory ordering of the two stores stay as they are. It still never touches a stream and never reopens one.
+2. Returning `true` tells Oboe that the app stops and closes the stream itself, and Oboe then does neither. `AudioOutput::stop()` is the only code that stops and closes a stream. It already runs on the main thread only: from `start()` when it replaces a stream, from `fail()`, and from `stopAudio()` in `onStop()`. This moves work to the main thread: after an error, the stop and the close now run inside a poll tick or in `onStop()`, and `stream_->stop()` runs for the first time on a stream that has reported an error and is still open. Read the documentation of `onError` in `include/oboe/AudioStreamCallback.h` of the pinned archive before you write the code.
+3. The stream is therefore still open while the flag is set. Rename `StreamErrorState::closedByError` to `errorReported`. `needsRestart()` is true when the current stream has reported an error. In `describe()`, the state "closed after an error (reason)" becomes "error (reason)".
+4. Apart from the warning of rule 6, `start()`, `stop()` and `fail()` keep their behaviour and the order of their calls. `stop()` keeps ignoring the results of `stop()` and `close()` on the stream: after an error the first may fail, and `close()` still closes the stream. Add no check, lock or state for an error that arrives between `openStream()` and `requestStart()`. With rule 2 the stream stays open and valid, so `start()` either fails at `requestStart()` and reports the failure, or succeeds and the next `start()` replaces the stream. Both recover at the next poll tick, and neither can crash.
+5. The properties snapshot stays as it is. Only its reason changes: the fixed properties do not change after the stream is open, so they are read once.
+6. When `start()` finds that the current stream has reported an error, it logs one warning under the tag `padsketch` with the error text from `oboe::convertToText`, before it calls `stop()`. This runs on the main thread. It is the only place where the stored error code becomes visible, because the poll replaces the stream before it refreshes the text on screen. The time from this line to the next `opened an output stream` line measures the work that rule 2 moved to the main thread.
+7. `EngineDataCallback`, the JNI bridge, the Kotlin code and everything in `engine/` stay unchanged, apart from the one Kotlin comment named below.
+
+### Text and comments to update
+
+The rules make these wrong. Update them, and any other comment that says or assumes that Oboe or the error thread closes the stream.
+
+- `app/src/main/cpp/audio_output.h`: the comments on `StreamErrorState`, on `ErrorCallback` and its callback, on `start()`, on `needsRestart()`, on `StreamProperties`, on `restartPending_` and on `restarts_`.
+- `app/src/main/cpp/audio_output.cpp`: the comments in `stop()` and in `describe()` that describe a concurrent close.
+- `app/src/main/kotlin/com/example/padsketch/EngineBridge.kt`: the comment on `startAudio()`. Change the comment only.
+- `docs/decision-log.md`: the rows on the restart by polling, on what "restarts" counts and on the properties snapshot. Add a row for rules 1 and 2 and a row for rule 6, each with its reason.
+- `docs/device-tests/S2-oboe-tone.md`: replace the optional paragraph on unplugging with a numbered step that is required. While the tone plays, the tester changes the output route twice: first by connecting a Bluetooth audio device or plugging in wired or USB headphones, then by disconnecting or unplugging it again. After each change the tone must come back and `restarts` must go up. Keep the note on Android 17. Extend the goal and the pass rule to cover it. Add a second results table for it, with the phone model, the Android version, the commit of the build, the two routes, whether the tone came back after each change, `restarts` before and after, and notes. Say that a local debug build of the same commit may be used in place of the CI artifact. Do not change the existing results row.
+
+### Not in this amendment
+
+These came up in the same walkthrough and belong to later contracts: a check of the main-thread rule in code, the calls that block the main thread (`openStream`, `stop` and `close`), a back-off for the poll, the click when leaving the app, a check of `frames` against `maxFrames`, a range check for the sample rate, hidden symbol visibility and any version change. The app stays at `versionCode` 2 and `versionName` "0.2.0", and the engine stays at 0.2.0.
+
+### Gate
+
+This workspace is a Mac with the Android SDK, NDK 30.0.16248370 and SDK CMake 3.31.5, so it can build the app. It has no gcc 13 and no clang 18. Gate 3 of the contract needs a Linux host, so for this amendment the real NDK build replaces it. That drops the syntax check of the JNI code with g++ 13 for this amendment: the NDK's clang compiles it, here and in CI. The rule on which Oboe headers to include stays.
+
+- A0. Device, by the owner, before the implementation starts and before a new build is installed: on the build that is on the phone from the first device test, change the output route twice while the tone plays, as the updated device test will describe. The tone must come back each time and `restarts` must go up. This shows that the phone reports a route change as an error at all. If `restarts` does not go up, this phone cannot verify the change this way: stop and decide with the owner. The main session records the `padsketch` log lines and adds the run to the new results table once that exists.
+- A1. Local: `./gradlew :app:assembleDebug` passes, with `JAVA_HOME` set to a JDK 21, for example the one that Android Studio bundles, and `ANDROID_HOME` set to the SDK. The default JDK of this machine is older. The build compiles the JNI code for both ABIs with warnings as errors.
+- A2. Local: `scripts/check-16kb-alignment.sh app/build/outputs/apk/debug/app-debug.apk` passes, with `READELF` set to the NDK's `llvm-readelf`.
+- A3. Local: `scripts/check-spdx-headers.sh` passes.
+- A4. Local: `git diff --stat` against the commit that added this amendment lists only the five files named above. `engine/`, `engine_bridge.cpp`, `MainActivity.kt` and the body of `EngineDataCallback::onAudioReady` are unchanged.
+- A5. Local, by the reviewer: a fresh clone of the branch reproduces A1 to A4.
+- A6. CI, after the push: all five jobs are green. This is where the engine is built and tested with gcc 13 and clang 18.
+- A7. Device, by the owner, on a build of the amended commit, following the updated device test, while the main session records the `padsketch` log lines:
+  - The tone plays and switches on and off without a click.
+  - After each of the two route changes the tone comes back on the new route, `state` reads `running`, `restarts` goes up, normally by one each time, and the app does not crash.
+  - In the log, every warning of rule 6 is followed by an `opened an output stream` line less than one second later.
+  - The five-minute run is not repeated, because A4 shows that the code on the audio thread is unchanged.
+
+### Evidence
+
+As in the contract: the commit list, the commands for A1 to A4 with the last lines of their output, the lines of the `onError` documentation that the code relies on, the log lines of A0 and A7, and a list of what was not verified. That list is expected to hold the gap between `openStream()` and `requestStart()` itself, streams with MMAP or exclusive sharing, the OpenSL ES path, and any automated test of the error path.
+
+Optional, and not part of the gate: the reviewer may try to reproduce the gap with a temporary delay after `openStream()` that is never committed. If that is done, the result goes into the evidence.
+
+### Routing, review and remote
+
+- Implementation: a separate thread or subagent, at the level named in the contract header. It works on the local branch `s2-oboe-tone`, on top of the commit that adds this amendment. It does not push, fetch, rebase or open a pull request, and it does not change this contract.
+- Review: the main session reads the whole diff, checks it against the pinned Oboe source and reruns the gates from a fresh clone. Then the owner reads the changed error callback before merge.
+- The main session pushes to pull request 2 and updates its description when the owner says so.
