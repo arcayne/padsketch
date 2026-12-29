@@ -1,5 +1,6 @@
 # CMake
 engine/build/
+host/build/
 
 # Gradle and Android
 .gradle/

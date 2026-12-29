@@ -66,6 +66,21 @@ CXX=g++-13 cmake --fresh --preset dev
 CXX=clang++-18 cmake --fresh --preset dev
 ```
 
+Host, from `host/`:
+
+```sh
+cmake --preset dev
+cmake --build --preset dev
+ctest --preset dev
+
+cmake --preset asan-ubsan
+cmake --build --preset asan-ubsan
+ctest --preset asan-ubsan
+```
+
+The host tests include the golden check. Never regenerate a golden file to make a test pass. The
+preset `rtsan` needs clang 20 or later with its runtime library, and it runs in CI.
+
 App, from the repository root:
 
 ```sh
@@ -91,6 +106,7 @@ scripts/check-spdx-headers.sh
 
 - Everything in the contract's scope is delivered, and nothing else.
 - The engine builds without warnings and its tests pass with gcc 13 and clang 18.
+- The host builds without warnings and its tests pass.
 - The `asan-ubsan` tests pass.
 - New behaviour has tests.
 - `scripts/check-spdx-headers.sh` passes.

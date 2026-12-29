@@ -56,3 +56,24 @@ The first six rows restate choices that contract S2 fixed. The others were made 
 | 2026-12-29 | The error callback overrides only `onError`, records the error and returns `true`, so Oboe does not stop or close the stream. `AudioOutput::stop()` on the main thread is the only code that does (Amendment 2). | By default Oboe closes the stream on a thread of its own, possibly while the main thread is using it. `isMMapUsed()` reads the stream without Oboe's lock, so that could crash the app. The price is that the stop and the close after an error now run on the main thread. |
 | 2026-12-29 | When `start()` finds that the stream has reported an error, it logs one warning with the error text before it calls `stop()` (Amendment 2). | The poll replaces the stream before it refreshes the text on screen, so the error would not be visible anywhere else. The time until the next `opened an output stream` line measures the work on the main thread. |
 | 2026-12-29 | In the device test, the gap in the tone while the output route changes does not count as a glitch, and the route change step comes before leaving the app (Amendment 2). | The gap is the known price of restarting by polling, so counting it would fail every run. The step needs the tone to be playing, and leaving the app turns it off. |
+
+## Choices made while implementing S3
+
+The first four rows restate choices that contract S3 fixed. The others were made on the way.
+
+| Date | Choice | Reason |
+| --- | --- | --- |
+| 2026-12-29 | The host is a new C++20 module in `host/` with no Android code. It uses the engine through `add_subdirectory`. | The golden check then runs the same engine source as the app, on any desktop and in CI. |
+| 2026-12-29 | The host adds no library. A small reader and writer of our own handle one WAV layout. | One layout needs little code, and doctest is already a dependency. |
+| 2026-12-29 | The golden check allows an absolute difference of 1.0e-6 per sample. It never compares bytes. | The engine calls `std::sin`, and the maths libraries of different platforms round differently. |
+| 2026-12-29 | RealtimeSanitizer runs in CI only, with Clang 22 on `ubuntu-26.04` and `libclang-rt-22-dev` from the Ubuntu archive. | `ubuntu-24.04` stops at Clang 18, which has no RealtimeSanitizer. No other package source is needed. |
+| 2026-12-29 | The WAV reader builds the only valid header for the real length of the file and compares it byte by byte. | It accepts exactly one layout, and it never uses a size field from the file, so a wrong one cannot cause a read past the end. |
+| 2026-12-29 | The WAV functions throw `std::runtime_error`, and the program turns that into a message and exit code 1. | The host has no real-time code apart from the block render, and exceptions keep the callers short. |
+| 2026-12-29 | Compare treats NaN as a mismatch, and it reports the first NaN as the largest difference. | A comparison with NaN is always false, so NaN could otherwise pass. |
+| 2026-12-29 | When the lengths differ, compare reports the largest difference over the samples that both renders have. The line that `check` prints includes both lengths. | The numbers stay defined, and the line shows why there is a mismatch. |
+| 2026-12-29 | The preset `rtsan` sets the option `PADSKETCH_HOST_RTSAN`. It turns a missing attribute into an `#error` and registers the test of the planted violation. | One switch covers everything that is special about the preset, and the flag itself stays in the preset as for `asan-ubsan`. |
+| 2026-12-29 | The planted violation is built in every preset, but its test is registered only in `rtsan`. | Every compiler then checks the code, although only RealtimeSanitizer can report it. |
+| 2026-12-29 | A CMake script runs the planted violation. It asks for a failing exit code and for the text `RealtimeSanitizer: unsafe-library-call`. | The test properties of ctest cannot require both. The longer text rules out a failure of the sanitizer itself. |
+| 2026-12-29 | The host job in CI runs ctest with `--verbose`. | ctest hides the output of passing tests, and the log must show the largest difference and the report of the planted violation. |
+| 2026-12-29 | The host library has two headers beyond its three parts: `render.h` for the samples with their format, and `nonblocking.h` for the attribute macro. | All three parts share the first, and the planted violation shares the second. |
+| 2026-12-29 | The WAV writer rejects renders that are not 2 channels at 48000 Hz in whole frames. | The layout is fixed, so the writer cannot produce a file that the reader refuses. |
