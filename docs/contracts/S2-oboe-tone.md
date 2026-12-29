@@ -180,3 +180,14 @@ Stop and report, without working around the problem, when a step fails twice, wh
 Work on the local branch `s2-oboe-tone` in `/home/claude/padsketch`. It starts from the S1 branch `s1-repository-and-ci` at commit `0983b91`. Do not push, fetch, rebase or open a pull request, and do not change any other branch.
 
 The main session will put the branch on top of `main` once pull request 1 is merged, push it, open a draft pull request and send back the CI results if anything fails there.
+
+## Amendment 1, from the review on 2026-12-29
+
+The review of the first hand-back found gaps in this contract. The rules below replace the earlier text where they differ. Everything else stands.
+
+1. `Engine::prepare()` with a sample rate that is not a positive, finite number leaves the engine unprepared, so `process()` writes silence until a valid `prepare()`. Add a test for zero, a negative value, NaN and infinity.
+2. A failed `setBufferSizeInFrames` is not fatal. `start()` logs one warning, keeps the stream and reports the buffer size that the stream itself returns.
+3. The poll calls `startAudio()` on every tick and no longer checks `audioNeedsRestart()` first. `AudioOutput::start()` already does nothing while a healthy stream is open, replaces a stream that an error closed, and tries again after a failed start. This adds the retry that was missing, and it recovers within one tick when another activity instance has stopped the stream. Remove `audioNeedsRestart()` from the JNI bridge and from `EngineBridge.kt`, because nothing calls it any more. `AudioOutput::needsRestart()` stays.
+4. `docs/device-tests/S2-oboe-tone.md` says that a click when leaving the app while the tone plays is a known limit of this version and does not count as a glitch. The stream closes before the fade-out has finished.
+
+Update the rows in `docs/decision-log.md` that these rules change, and add rows for rules 1 and 3.
