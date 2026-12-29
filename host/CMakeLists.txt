@@ -23,7 +23,8 @@ add_library(padsketch_host_lib STATIC
     src/wav.cpp
 )
 target_include_directories(padsketch_host_lib PUBLIC src)
-target_link_libraries(padsketch_host_lib PRIVATE padsketch::engine)
+# PUBLIC, because pattern.h returns the counters of the engine.
+target_link_libraries(padsketch_host_lib PUBLIC padsketch::engine)
 target_compile_features(padsketch_host_lib PUBLIC cxx_std_20)
 target_compile_options(padsketch_host_lib PRIVATE -Wall -Wextra -Wpedantic -Werror)
 set_target_properties(padsketch_host_lib PROPERTIES CXX_EXTENSIONS OFF)

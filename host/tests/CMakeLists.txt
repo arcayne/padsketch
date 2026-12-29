@@ -28,7 +28,7 @@ target_compile_options(padsketch_host_tests PRIVATE -Wall -Wextra -Wpedantic -We
 set_target_properties(padsketch_host_tests PROPERTIES CXX_EXTENSIONS OFF)
 
 add_test(NAME padsketch_host_tests COMMAND padsketch_host_tests)
-add_test(NAME golden_check COMMAND padsketch_host check "${golden_file}")
+add_test(NAME golden_check COMMAND padsketch_host check tone "${golden_file}")
 
 # Built in every preset, so that every compiler sees it, but only RealtimeSanitizer can report it.
 add_executable(planted_violation planted_violation.cpp)
