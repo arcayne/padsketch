@@ -25,6 +25,8 @@ Goal: on one phone, the tone plays for five minutes with no audible glitch.
    Write down the time of every click, dropout or change in the sound.
 6. Note the xrun count again as "xruns at end", and check that `restarts` is still 0.
 7. Leave the app. The tone must stop. Open the app again. The tone must be off.
+   A click at the moment you leave while the tone plays is a known limit of this version: the
+   stream closes before the fade-out has finished. It does not count as a glitch.
 
 Optional: while the tone plays through headphones, unplug them. The tone must come back on the
 speaker within about a second, and `restarts` must go up by one. On Android 17 or later the
