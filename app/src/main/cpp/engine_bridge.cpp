@@ -40,6 +40,13 @@ Java_com_example_padsketch_EngineBridge_setToneEnabled(JNIEnv* /* env */, jobjec
     audioOutput().setToneEnabled(enabled != JNI_FALSE);
 }
 
+// Called from the touch handler, so it must not wait: it makes no JNI call and takes no lock.
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_example_padsketch_EngineBridge_triggerPad(JNIEnv* /* env */, jobject /* bridge */,
+                                                   jint pad, jfloat velocity) {
+    return audioOutput().triggerPad(pad, velocity) ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_example_padsketch_EngineBridge_streamInfo(JNIEnv* env, jobject /* bridge */) {
     // describe() returns plain ASCII, so it is valid modified UTF-8.

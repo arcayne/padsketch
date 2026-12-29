@@ -4,6 +4,7 @@
 #include <android/log.h>
 
 #include <algorithm>
+#include <chrono>
 #include <utility>
 
 #include "oboe/AudioStreamBuilder.h"
@@ -98,7 +99,11 @@ bool AudioOutput::start() {
     }
 
     // Safe here: stop() ended the callbacks of the old stream, and this one has not started.
+    const auto prepareStart = std::chrono::steady_clock::now();
     engine_->prepare(stream_->getSampleRate(), kMaxBlockFrames);
+    prepareMicros_ = std::chrono::duration_cast<std::chrono::microseconds>(
+                         std::chrono::steady_clock::now() - prepareStart)
+                         .count();
 
     properties_ = StreamProperties{
         .audioApi = stream_->getAudioApi(),
@@ -149,6 +154,13 @@ void AudioOutput::setToneEnabled(bool enabled) {
     engine_->setToneEnabled(enabled);
 }
 
+bool AudioOutput::triggerPad(int pad, float velocity) {
+    if (!stream_ || needsRestart()) {
+        return false;
+    }
+    return engine_->triggerPad(pad, velocity);
+}
+
 std::string AudioOutput::describe() const {
     std::string state = "stopped";
     if (needsRestart()) {
@@ -163,17 +175,28 @@ std::string AudioOutput::describe() const {
     std::string text;
     appendLine(text, "state", state);
     if (stream_) {
-        StreamProperties properties = *properties_;
-        // From Android 17 on, a stream can move to another device without being closed. Oboe
-        // keeps the current ID in an atomic, so reading it is safe at any time.
-        properties.deviceId = stream_->getDeviceId();
-        text += describeProperties(properties);
-
         // Oboe returns an error if the stream cannot report a count.
         const oboe::ResultWithValue<std::int32_t> xruns = stream_->getXRunCount();
         appendLine(text, "xruns", xruns ? std::to_string(xruns.value()) : "n/a");
     }
     appendLine(text, "restarts", std::to_string(restarts_));
+
+    const padsketch::Engine::Stats stats = engine_->stats();
+    appendLine(text, "events queued", std::to_string(stats.eventsQueued));
+    appendLine(text, "events dropped", std::to_string(stats.eventsDropped));
+    appendLine(text, "notes started", std::to_string(stats.notesStarted));
+    appendLine(text, "voices stolen", std::to_string(stats.voicesStolen));
+    appendLine(text, "notes dropped", std::to_string(stats.notesDropped));
+    appendLine(text, "active voices", std::to_string(stats.activeVoices));
+    appendLine(text, "prepare us", std::to_string(prepareMicros_));
+
+    if (stream_) {
+        StreamProperties properties = *properties_;
+        // From Android 17 on, a stream can move to another device without being closed. Oboe
+        // keeps the current ID in an atomic, so reading it is safe at any time.
+        properties.deviceId = stream_->getDeviceId();
+        text += describeProperties(properties);
+    }
     appendLine(text, "oboe", oboe::Version::Text);
     return text;
 }
