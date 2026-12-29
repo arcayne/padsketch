@@ -52,6 +52,5 @@ after" is the count after each of the two changes, for example "1, 2".
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 The test passes if no glitch was heard, and if the tone came back and `restarts` went up after each
-route change. The gap while the route changes does not count as a glitch. On Android 17 or later, a
-change without a restart also passes if the tone moved to the new route. If the xrun count went up
+route change. The gap while the route changes does not count as a glitch. If the xrun count went up
 without an audible glitch, the test still passes, but note it.
