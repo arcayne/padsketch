@@ -1,11 +1,12 @@
 # Device test S2: Oboe tone
 
-Goal: on one phone, the tone plays for five minutes with no audible glitch.
+Goal: on one phone, the tone plays for five minutes with no audible glitch, and it comes back after
+each of two changes of the output route.
 
 ## Before you start
 
 - Download the `app-debug` artifact from the latest green CI run on GitHub and unzip it. It
-  contains `app-debug.apk`.
+  contains `app-debug.apk`. A local debug build of the same commit may be used instead.
 - Install it with `adb install -r app-debug.apk`, or copy it to the phone and open it there.
   If Android refuses because the signatures differ, uninstall the old version first. Each CI run
   may sign with a different debug key.
@@ -24,13 +25,14 @@ Goal: on one phone, the tone plays for five minutes with no audible glitch.
 5. Leave the tone on and listen for five minutes. Do not touch the phone. The screen stays on.
    Write down the time of every click, dropout or change in the sound.
 6. Note the xrun count again as "xruns at end", and check that `restarts` is still 0.
-7. Leave the app. The tone must stop. Open the app again. The tone must be off.
+7. While the tone plays, change the output route twice. First connect a Bluetooth audio device, or
+   plug in wired or USB headphones. Then disconnect or unplug it again. After each change the tone
+   must come back on the new route within about a second, and `restarts` must go up, normally by
+   one. Note the results in the second table. On Android 17 or later the stream may move to the
+   other device without a restart.
+8. Leave the app. The tone must stop. Open the app again. The tone must be off.
    A click at the moment you leave while the tone plays is a known limit of this version: the
    stream closes before the fade-out has finished. It does not count as a glitch.
-
-Optional: while the tone plays through headphones, unplug them. The tone must come back on the
-speaker within about a second, and `restarts` must go up by one. On Android 17 or later the
-stream may move to the speaker without a restart.
 
 ## Results
 
@@ -43,5 +45,13 @@ Use one row per run. "Output route" is speaker, wired headphones, USB or Bluetoo
 Run of 2026-12-29 on the OnePlus 10 Pro: a debug build of commit a2a7213, built locally.
 `restarts` was 0 at the end. The stream asked for exclusive sharing and was granted shared.
 
-The test passes if no glitch was heard. If the xrun count went up without an audible glitch, it
-still passes, but note it.
+Use one row per run of step 7. "Restarts before" is the count before the first change, and "Restarts
+after" is the count after each of the two changes, for example "1, 2".
+
+| Phone model | Android version | Commit of the build | Starting route | Connected route | Tone back after connecting | Tone back after disconnecting | Restarts before | Restarts after | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+The test passes if no glitch was heard, and if the tone came back and `restarts` went up after each
+route change. The gap while the route changes does not count as a glitch. On Android 17 or later, a
+change without a restart also passes if the tone moved to the new route. If the xrun count went up
+without an audible glitch, the test still passes, but note it.
