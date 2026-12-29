@@ -50,7 +50,7 @@ bool ErrorCallback::onError(oboe::AudioStream* /* stream */, oboe::Result error)
     // Pairs with the acquire load in AudioOutput::needsRestart(), so that whoever sees the flag
     // also sees the error code.
     state_->errorReported.store(true, std::memory_order_release);
-    // Oboe now leaves the stream open. AudioOutput::stop() stops and closes it.
+    // Returning true makes Oboe leave the stream open. AudioOutput::stop() stops and closes it.
     return true;
 }
 
