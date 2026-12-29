@@ -85,7 +85,9 @@ bool AudioOutput::start() {
     const oboe::ResultWithValue<std::int32_t> bufferSize =
         stream_->setBufferSizeInFrames(2 * stream_->getFramesPerBurst());
     if (!bufferSize) {
-        return fail("setBufferSizeInFrames", oboe::convertToText(bufferSize.error()));
+        // Not fatal: the stream still plays with the buffer size it already has.
+        __android_log_print(ANDROID_LOG_WARN, "padsketch", "setBufferSizeInFrames failed: %s",
+                            oboe::convertToText(bufferSize.error()));
     }
 
     // Safe here: stop() ended the callbacks of the old stream, and this one has not started.
@@ -99,7 +101,7 @@ bool AudioOutput::start() {
         .sharingMode = stream_->getSharingMode(),
         .performanceMode = stream_->getPerformanceMode(),
         .framesPerBurst = stream_->getFramesPerBurst(),
-        .bufferSizeInFrames = bufferSize.value(),
+        .bufferSizeInFrames = stream_->getBufferSizeInFrames(),
         .bufferCapacityInFrames = stream_->getBufferCapacityInFrames(),
         .usesMmap = oboe::OboeExtensions::isMMapUsed(stream_.get()),
         .deviceId = stream_->getDeviceId(),
