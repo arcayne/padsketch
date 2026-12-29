@@ -6,7 +6,9 @@
 #include <doctest/doctest.h>
 
 #include <thread>
+#include <vector>
 
+#include "padsketch/engine.h"
 #include "padsketch/spsc_queue.h"
 
 TEST_CASE("one thread pushes while another pops") {
@@ -39,4 +41,34 @@ TEST_CASE("one thread pushes while another pops") {
     CHECK(wrongValues == 0);
     int value = -1;
     CHECK_FALSE(queue.pop(value));
+}
+
+TEST_CASE("one thread triggers pads while another renders") {
+    constexpr int kEvents = 20000;
+    constexpr int kBlockFrames = 64;
+    padsketch::Engine engine;
+    engine.prepare(48000.0, kBlockFrames);
+
+    std::thread producer([&engine] {
+        for (int i = 0; i < kEvents; ++i) {
+            while (!engine.triggerPad(i % padsketch::Engine::kPadCount, 0.5f)) {
+                std::this_thread::yield();
+            }
+        }
+    });
+    std::thread audio([&engine] {
+        std::vector<float> buffer(kBlockFrames * 2);
+        padsketch::Engine::Stats stats;
+        do {
+            engine.process(buffer.data(), kBlockFrames);
+            stats = engine.stats();
+        } while (stats.notesStarted + stats.notesDropped < kEvents || stats.activeVoices > 0);
+    });
+
+    producer.join();
+    audio.join();
+    const padsketch::Engine::Stats stats = engine.stats();
+    CHECK(stats.eventsQueued == kEvents);
+    CHECK(stats.eventsQueued == stats.notesStarted + stats.notesDropped);
+    CHECK(stats.activeVoices == 0);
 }

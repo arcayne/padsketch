@@ -16,6 +16,7 @@ add_executable(padsketch_engine_tests
     engine_test.cpp
     spsc_queue_test.cpp
     test_kit_test.cpp
+    voices_test.cpp
 )
 target_compile_definitions(padsketch_engine_tests PRIVATE
     PADSKETCH_EXPECTED_ENGINE_VERSION="${PROJECT_VERSION}"
